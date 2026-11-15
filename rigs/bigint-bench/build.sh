@@ -10,7 +10,7 @@ HERE="$(pwd)"
 FMP_WORKDIR="${FMP_WORKDIR:-/tmp/fmp_pypi_build}"
 
 UC386_REPO="${UC386_REPO:-$(cd ../../../uc386 && pwd)}"
-FMP_PY="${FMP_PY:-$(command -v python3.14 || command -v python3.12 || command -v python3)}"
+FMP_PY="${FMP_PY:-$(command -v python3)}"
 DOS32A_EXE="${DOS32A_EXE:-$FMP_WORKDIR/dos32a.exe}"
 
 if [ ! -f "$DOS32A_EXE" ]; then

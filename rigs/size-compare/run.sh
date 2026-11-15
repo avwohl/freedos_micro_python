@@ -42,7 +42,7 @@ cd "$WORK"
 #     vendored watcom_dosbox driver) -------------------------------
 UC_INC=""
 UCPY="python3"
-for PY in python3 python3.14 python3.12 \
+for PY in python3 \
           "$HOME/src/uc386/.venv/bin/python" ../uc386/.venv/bin/python; do
     command -v "$PY" >/dev/null 2>&1 || [ -x "$PY" ] || continue
     UC_INC="$("$PY" - <<'PY' 2>/dev/null || true
