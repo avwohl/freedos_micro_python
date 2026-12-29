@@ -182,6 +182,18 @@ def test_sources_zip_carries_the_port(mk, zf):
     assert any(n.endswith("mpconfigport.h") for n in names)
 
 
+def test_source_scripts_run_on_unix(mk, zf):
+    """The CLI executes the extracted scripts directly, even from a DOS ZIP."""
+    with zipfile.ZipFile(io.BytesIO(
+            zf.read(f"SOURCE/{mk.PKG.upper()}/SOURCES.ZIP"))) as source:
+        for script in ("fetch.sh", "build.sh", "build_port.sh"):
+            name = f"src/freedos_micro_python/scripts/{script}"
+            info = source.getinfo(name)
+            assert info.create_system == 3
+            assert (info.external_attr >> 16) & 0o111 == 0o111
+            assert b"\r\n" not in source.read(name)
+
+
 def test_build_txt_pins_every_upstream(mk, zf):
     inner = zipfile.ZipFile(io.BytesIO(
         zf.read(f"SOURCE/{mk.PKG.upper()}/SOURCES.ZIP")))

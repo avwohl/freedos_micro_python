@@ -396,7 +396,16 @@ def build_sources_zip(uc386_version: str) -> bytes:
             src = REPO_ROOT / rel
             if not src.is_file():
                 continue
-            z.write(src, rel)
+            if src.suffix == ".sh":
+                # The host CLI runs these scripts directly. Windows checkouts
+                # can lose both the execute bit and the Unix shebang ending.
+                info = zipfile.ZipInfo.from_file(src, rel)
+                info.create_system = 3  # Unix
+                info.external_attr = 0o100755 << 16
+                z.writestr(info, src.read_bytes().replace(b"\r\n", b"\n"),
+                           compress_type=zipfile.ZIP_DEFLATED, compresslevel=9)
+            else:
+                z.write(src, rel)
     return buf.getvalue()
 
 

@@ -45,7 +45,7 @@ PMODEW_URLS=(
     "https://www.fysnet.net/pmodew/pmw133.zip"
 )
 # Optional PMODE/W stub for comparison with historical builds.
-UC386_PMW_STUB="${UC386_PMW_STUB:-/Users/wohl/src/uc386/addons/harness/pmodew_stub.bin}"
+UC386_PMW_STUB="${UC386_PMW_STUB:-}"
 
 # The boot disk we test against (codercowboy's wrapper repo).
 BOOT_URL="https://raw.githubusercontent.com/codercowboy/freedosbootdisks/master/bootdisks/freedos.boot.disk.1.4MB.img"
