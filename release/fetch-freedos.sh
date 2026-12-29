@@ -44,8 +44,7 @@ PMODEW_URLS=(
     "https://www.ibiblio.org/pub/micro/pc-stuff/freedos/files/devel/extender/pmodew/pmw133.zip"
     "https://www.fysnet.net/pmodew/pmw133.zip"
 )
-# The PMW stub binary uc386 actually links into MP.EXE. Always
-# included in the tarball regardless of source-zip availability.
+# Optional PMODE/W stub for comparison with historical builds.
 UC386_PMW_STUB="${UC386_PMW_STUB:-/Users/wohl/src/uc386/addons/harness/pmodew_stub.bin}"
 
 # The boot disk we test against (codercowboy's wrapper repo).
@@ -114,11 +113,11 @@ or check archive.org snapshots of:
   - https://www.fysnet.net/pmodew/
   - https://www.ibiblio.org/pub/micro/pc-stuff/freedos/files/devel/extender/pmodew/
 
-The exact PMW stub binary that this project's MP.EXE links against
-is in pmodew_stub.bin alongside this README.
+If supplied, pmodew_stub.bin is a reference for historical builds.
+The current FreeDOS package uses DOS/32A.
 EOF
 fi
-# Always include the stub binary uc386 actually uses.
+# Include the reference stub when available.
 if [ -f "$UC386_PMW_STUB" ]; then
     cp "$UC386_PMW_STUB" "$ROOT/pmodew/pmodew_stub.bin"
 fi
@@ -136,17 +135,17 @@ cat > "$ROOT/README.md" <<'EOF'
 This tarball ships the FreeDOS components that the
 `freedos_micro_python` project leaned on during development.
 
-It is distributed in the spirit of paying a debt to FreeDOS, not
-because the license strictly requires it: `freedos_micro_python`
-uses FreeDOS as a runtime target (boots it under QEMU and runs
-MP.EXE on top), not as a base we modify.
+The project uses FreeDOS as its runtime target and tests MP.EXE
+under FreeDOS in QEMU. This reference archive includes the following
+directories.
 
-Layout:
+  kernel/              FreeDOS kernel sources
+  freecom/             FreeCOM (COMMAND.COM) sources
+  pmodew/              Historical PMODE/W archive or a note on availability
+  bootdisk/            FreeDOS boot floppy image
 
-  kernel/              FDOS/kernel source — the FreeDOS kernel.
-  freecom/             FDOS/freecom source — COMMAND.COM.
-  pmodew/              PMODE/W (Tran's DOS extender) zip with sources.
-  bootdisk/            The 1.4 MB boot floppy image we test against.
+The current MP.EXE uses DOS/32A. The historical PMODE/W files are
+for comparison.
 
 Each component carries its own license file inside its directory.
 See LICENSE-summary.md at the top of this tarball for a one-screen

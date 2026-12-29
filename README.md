@@ -2,14 +2,14 @@
 
 > **AI — no code written by a primate.**
 
-[MicroPython](https://github.com/micropython/micropython) port for
-**FreeDOS / i386**, built end-to-end through the
-[uc386](https://pypi.org/project/uc386/) C23 compiler. Produces a
-runnable flat-binary or PMODE/W `.exe` with a fully-functional
-Python REPL — arithmetic, control flow, classes, list comprehensions,
-exception handling, and ~25 named builtins all work.
+[MicroPython](https://github.com/micropython/micropython) for FreeDOS
+on a 386 or later processor. The [uc386](https://github.com/avwohl/uc386)
+C23 compiler builds the port. Use `MP.EXE` with the DOS/32A extender
+on DOS and `micropython.bin` with the uc386 emulator.
 
-**📖 User manual:** <https://avwohl.github.io/freedos_micro_python/>
+See the [user manual](https://avwohl.github.io/freedos_micro_python/).
+The interpreter banner uses a fixed build date. Check the MPYTHON
+package version to identify the port build.
 
 ```
 MicroPython uc386-triage on 2026-05-01; uc386-dos with i386
@@ -22,59 +22,57 @@ Type "help()" for more information.
 [0, 1, 1, 2, 3, 5, 8, 13, 21, 34]
 ```
 
-## Status
-
-- ~444 KB binary at the EXTRA_FEATURES + axtls TLS configuration
-- ~70 smoke tests pin REPL banner, builtins, comprehensions, exceptions,
-  module imports (`os`, `time`, `re`, `json`, `hashlib`, `ssl`, ...),
-  and the long-int / float code paths
-- See [`NOTES.md`](https://github.com/avwohl/freedos_micro_python/blob/main/NOTES.md) for the full per-slice development log
-
 ## Install on FreeDOS
 
-If you just want to *run* MicroPython on a DOS machine, you don't need
-any of the build tooling below. The port ships as a standard FreeDOS
-package — copy `mpython.zip` to the machine and:
+For the combined uc386 and MicroPython media, boot FreeDOS and mount
+`UC386MP.ISO` as a data CD or extract `U386REPO.ZIP`. Run `INSTALL.BAT`
+from the CD or extracted directory. For drive D, `FDIMPLES D:\PACKAGES`
+opens the same menu. Under Development, select MPYTHON with Space.
+Tab to OK and press Enter. UC386 adds four C examples if you want them.
 
-```
-FDNPKG install MPYTHON.ZIP
-```
+For a single package, copy `MPYTHON.ZIP` to the DOS machine. Run
+`FDINST INSTALL MPYTHON.ZIP` in the directory with that file.
 
-That puts `MP.EXE` in `C:\DEVEL\MPYTHON`, registers the package, and
-puts `MP` on your `%PATH%`. Then `MP` starts the REPL and
-`MP SCRIPT.PY` runs a script.
+With the default installation paths, start the interpreter with
 
-`FDINST install MPYTHON.ZIP` does the same on pre-386 machines and
-needs no network. See
-[`docs/FREEDOS_PACKAGING.md`](https://github.com/avwohl/freedos_micro_python/blob/main/docs/FREEDOS_PACKAGING.md) for the
-package layout, how to serve it as an FDNPKG repository, and where it
-stands with the official FreeDOS repository.
-
-## Install the build tooling
-
-```
-pip install freedos_micro_python
+```bat
+C:
+CD \DEVEL\MPYTHON
+MP
 ```
 
-This pulls in `uc386` (the compiler) automatically. You also need:
+Press Ctrl-D to exit. Use `MP SCRIPT.PY` to run a file. The combined
+media include `HELLO.PY`. Run `MP HELLO.PY` for a greeting and the sum
+55. The `MP` launcher works from other directories when the FreeDOS
+links directory is on your `PATH`.
 
-- a Unix-y shell to drive the `build_port.sh` script (macOS / Linux)
-- `git` (for fetching the upstream MicroPython sources)
-- `make` is **not** required
+See [FreeDOS packaging](https://github.com/avwohl/freedos_micro_python/blob/main/docs/FREEDOS_PACKAGING.md)
+for the standalone package. The [combined media instructions](https://github.com/avwohl/uc386/blob/main/docs/freedos.md)
+cover the FDIMPLES menu, offline host kit and installer tests.
+The combined build writes its files under `uc386/dist/freedos/`.
 
-## Quick start
+## Build on the host
 
-```bash
+Use Python 3.11 or later, a Unix shell, curl, tar, awk, sed, Perl and
+NASM. Run these commands in a virtual environment. The Python package
+installs the compiler and build scripts.
+
+```sh
+python -m pip install freedos_micro_python
 mkdir mp-build && cd mp-build
-freedos-micropython fetch        # clones upstream MicroPython into ./upstream
-freedos-micropython build        # per-TU triage build (generates qstrdefs)
-freedos-micropython port         # multi-TU build → ./build/micropython.bin
+freedos-micropython fetch
+freedos-micropython build
+NASMENV="-O1 -Werror=number-overflow" freedos-micropython port
 ```
 
-The output is `./build/micropython.bin`, a flat i386 DOS binary.
-[`docs/BUILDING.md`](https://github.com/avwohl/freedos_micro_python/blob/main/docs/BUILDING.md) covers running the binary under uc386's
-emulator, producing a real DOS `.exe` with uc386's `addons/harness/exe.py`,
-running the tests, and the source layout.
+`fetch` downloads the upstream sources into `upstream/`. `build` generates
+headers and checks individual files. `port` produces
+`build/micropython.asm` and the flat image `build/micropython.bin`.
+NASM `-O1` limits the number of optimization passes on the large file.
+
+To make `MP.EXE`, use the uc386 source checkout and the `upyle` linker.
+The [build guide](https://github.com/avwohl/freedos_micro_python/blob/main/docs/BUILDING.md)
+includes commands for local checkouts, binding and testing.
 
 ## Bundled networking utilities
 
@@ -98,18 +96,17 @@ tests and as usable standalone tools. See
 ## A debt to FreeDOS
 
 This project targets [FreeDOS](https://www.freedos.org/) and would have been
-impossible without the FreeDOS source tree to read. The `release/` directory
-ships a copy of the FreeDOS sources the project leaned on. The full statement is
+impossible without the FreeDOS source tree to read. The
+[release scripts](https://github.com/avwohl/freedos_micro_python/blob/main/release/README.md)
+can fetch the FreeDOS sources for distribution. The full statement is
 in [`docs/credits.md`](https://github.com/avwohl/freedos_micro_python/blob/main/docs/credits.md#a-debt-to-freedos).
 
 ## License
 
 [MIT](https://github.com/avwohl/freedos_micro_python/blob/main/LICENSE), matching upstream MicroPython. The integration glue
 (scripts, port files, CLI, tests) is what's covered here. Third-party
-sources fetched by `build_port.sh` (MicroPython, axtls, lwIP,
-libssh2, TweetNaCl, crypto-algorithms) retain their own licenses;
-the FreeDOS sources in `release/` retain GPLv2 / their own
-per-project licenses. The full catalog with attributions is in
+sources fetched by `fetch.sh` and the components downloaded by
+`release/fetch-freedos.sh` retain their own licenses. See
 [`docs/THIRD_PARTY.md`](https://github.com/avwohl/freedos_micro_python/blob/main/docs/THIRD_PARTY.md).
 
 ## Related projects

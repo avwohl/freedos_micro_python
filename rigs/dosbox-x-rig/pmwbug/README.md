@@ -1,22 +1,21 @@
 # DOSBox-X PMODE/W INT 21h AH=0x40 caller-state-dependent bug
 
-Reproducer scaffolding for the upstream
-[joncampbell123/dosbox-x](https://github.com/joncampbell123/dosbox-x)
-bug. The directory contains:
+These notes cover the May 2026 PMODE/W investigation in
+[DOSBox-X](https://github.com/joncampbell123/dosbox-x). The current
+[MicroPython build](../../../docs/BUILDING.md) uses DOS/32A.
+For a comparison with PMODE/W, add `--extender=pmodew` to the
+`python -m addons.harness.exe` command in that guide.
 
-| File              | Role                                                |
-|-------------------|-----------------------------------------------------|
-| `pmwbug.asm`      | Standalone NASM repro (does NOT trigger the bug —   |
-|                   | included as a starting point for further bisection) |
-| `pmwbug_user.asm` | MP.EXE-shaped repro for use with exe.py bridge      |
-|                   | (does NOT trigger either; same prolog/structure)    |
-| `build.sh`        | nasm + wlink + PMODE/W stub for `pmwbug.asm`        |
+The original failure used the full instrumented MicroPython
+executable from the earlier test workflow. Neither small assembly
+sample below reproduced the failure. A fresh build can differ from
+that executable. See the [original report](../DOSBOX-X-BUG-REPORT.md).
 
-The canonical reproducer that DOES trigger the bug is `MP.EXE`,
-the uc386-MicroPython binary built by the parent workflow
-(`mp-rig.yml`). Until we find what specifically about MP.EXE
-is necessary to fire the bug, the upstream report has to use
-that 484 KB binary as the artifact.
+| File | Role |
+| --- | --- |
+| `pmwbug.asm` | Standalone assembly test |
+| `pmwbug_user.asm` | Test for the uc386 executable bridge |
+| `build.sh` | Builds the standalone test with NASM, Open Watcom wlink and a PMODE/W stub |
 
 ## Bisect log — what triggers the bug
 

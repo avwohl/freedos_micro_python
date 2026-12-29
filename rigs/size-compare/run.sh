@@ -1,6 +1,6 @@
 #!/bin/sh
 # size-compare rig — the MicroPython port is built only through
-# uc386 (pure-Python C23 → NASM → PMODE/W flat binary). This rig
+# uc386 (pure-Python C23 → NASM → flat emulator image). This rig
 # answers the size question the sibling effort cares about with
 # numbers instead of assertions: of the N source TUs this port
 # feeds uc386, how many do the other DOS C toolchains accept, and
@@ -17,12 +17,10 @@
 # Nothing here is needed to build or use the port. Both foreign
 # toolchains are OPTIONAL — a missing one is reported and skipped.
 #
-# Usage (from a populated work dir — after `freedos-micropython
-# fetch` and `freedos-micropython build`, so build/_port_sources.txt
-# and the generated headers exist):
+# Run fetch, build and port to prepare the work directory.
+# From the freedos_micro_python checkout, run
 #
 #     FREEDOS_MP_WORK=/path/to/work-dir sh rigs/size-compare/run.sh
-#     # …or just run it from inside that work dir.
 #
 # Install the optional toolchains: see docs/COMPILER_COMPARISON.md.
 
@@ -32,7 +30,7 @@ set -eu
 WORK="${FREEDOS_MP_WORK:-$PWD}"
 if [ ! -f "$WORK/build/_port_sources.txt" ]; then
     echo "size-compare: no build/_port_sources.txt under '$WORK'." >&2
-    echo "  Run 'freedos-micropython fetch' then '… build' first," >&2
+    echo "  Run freedos-micropython fetch, build and port first," >&2
     echo "  or set FREEDOS_MP_WORK=<your work dir>." >&2
     exit 2
 fi
@@ -88,12 +86,10 @@ echo "================================================================"
 # --- uc386 baseline ------------------------------------------------
 if [ -f build/micropython.bin ]; then
     UC_SZ="$(wc -c < build/micropython.bin | tr -d ' ')"
-    echo "uc386   : build/micropython.bin = ${UC_SZ} bytes (shipped"
-    echo "          PMODE/W flat .bin; boots the REPL under dos_emu)"
+    echo "uc386   : build/micropython.bin = ${UC_SZ} bytes"
+    echo "          Flat emulator image. MP.EXE includes DOS/32A."
 else
-    echo "uc386   : build/micropython.bin absent (run 'freedos-"
-    echo "          micropython port'; ~444 KB at EXTRA_FEATURES per"
-    echo "          NOTES.md)"
+    echo "uc386   : run 'freedos-micropython port' to build the flat image."
 fi
 
 # --- DJGPP per-TU triage -------------------------------------------
@@ -158,6 +154,5 @@ else
 fi
 
 echo "================================================================"
-echo "uc386's number is a real, shippable DOS REPL. DJGPP/Watcom are"
-echo "per-TU triage, NOT a linked interpreter — a foreign DOS port of"
-echo "MicroPython is its own effort. See docs/COMPILER_COMPARISON.md."
+echo "Compare object sizes and sample links separately from complete"
+echo "interpreter images. See docs/COMPILER_COMPARISON.md."

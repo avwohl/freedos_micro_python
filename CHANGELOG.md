@@ -3,6 +3,16 @@
 Notable changes to freedos_micro_python. Releases before 0.2.4 are described on the
 [GitHub releases page](https://github.com/avwohl/freedos_micro_python/releases).
 
+## 0.2.5 — 2026-12-29
+
+- Require uc386 0.5.0 or later. The compiler resolves the packet
+  driver callback before assembly and uses upeep386 0.2.3 or later.
+- Update the DOS/32A build and test instructions for Python 3.11 or
+  later. Document the FreeDOS launcher and source installation options.
+- Document the standalone MPYTHON package and the combined uc386
+  [FreeDOS CD and FDIMPLES repository](https://github.com/avwohl/uc386/blob/v0.5.0/docs/freedos.md).
+  The combined package includes the HELLO.PY example.
+
 ## 0.2.4 — 2026-08-20
 
 No change to this project's own source since 0.2.3. This release raises the

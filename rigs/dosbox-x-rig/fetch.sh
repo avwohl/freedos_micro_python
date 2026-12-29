@@ -24,17 +24,11 @@ if [ ! -f NE2000.COM ]; then
     echo "rig: NE2000.COM ($(wc -c < NE2000.COM) bytes) ready."
 fi
 
-# Sanity: print whether the binary that the rig runs on top is
-# present yet. It's built by addons/harness/exe.py — Watcom-only,
-# so on macOS this will usually be missing. The user copies one in
-# from a Linux build.
+# A driver-only run can proceed without the interpreter.
 if [ ! -f MP.EXE ] && [ ! -f mp.exe ]; then
     cat <<'WARN'
 rig: MP.EXE not present.
-     Build it on a Linux box:
-         python -m addons.harness.exe \
-             addons/gnu/micropython/build/micropython.bin \
-             -o addons/gnu/micropython/dosbox-x-rig/MP.EXE
-     Then re-run ./run.sh.
+     For the interpreter test, copy MP.EXE from the port build here.
+     See README.md and ../../docs/BUILDING.md for the DOS/32A build.
 WARN
 fi

@@ -1,37 +1,29 @@
-# fdpkg-rig — install the FreeDOS package the way a user would
+# Test the standalone FreeDOS package
 
-This rig proves the *packaging*, not the interpreter. It boots a real
-FreeDOS kernel under QEMU and installs `mpython.zip` with the real
-FreeDOS package installer, then checks that what landed on disk is what
-the package promised.
+This test boots FreeDOS in QEMU, installs `mpython.zip` with FDINST
+and runs the installed interpreter. For the FDIMPLES menu and the
+combined CD, see the [uc386 media tests](https://github.com/avwohl/uc386/blob/main/docs/freedos.md#test).
 
-Host-side zip inspection can only tell you the archive looks right.
-This tells you the installer agrees.
+## Run
 
-## What it does
-
-1. Boots the 1.44 MB FreeDOS floppy as `A:`, with a 32 MB partitioned
-   FAT16 disk as `C:`.
-2. Runs `FDINST install MPYTHON.ZIP` on the guest. `FDINST.EXE` is
-   pulled from the official `fdnpkg` package — its docs say it "shares
-   most of its source code with FDNPKG to ensure that both tools handle
-   packages exactly the same way", so this exercises the same unpack
-   path a user's `FDNPKG install mpython` would.
-3. Runs the installed `MP.EXE` against a small script.
-4. Checks the resulting **disk image** with mtools, rather than
-   grepping the console — console text is easy to match by accident.
-
-## Running
+Use the [build guide](../../docs/BUILDING.md) to make `MP.EXE`.
+Start in the freedos_micro_python checkout with `MP_WORK` set to
+the absolute work directory. Install Bash, curl, unzip, mtools and
+`qemu-system-i386` on the host.
 
 ```sh
-python3 release/mkfdpkg.py --exe /path/to/MP.EXE   # build the package
-rigs/fdpkg-rig/run-fdinst-rig.sh                   # install it
+python3 release/mkfdpkg.py --exe "$MP_WORK/build/MP.EXE"
+rigs/fdpkg-rig/run-fdinst-rig.sh
 ```
 
-Needs `qemu-system-i386` and `mtools`. Takes under a minute. The
-captured COM1 log is `qemu-fdinst.log`; the installed disk is left
-behind as `fdinst-hdd.img` so you can poke at it with `mdir`/`mtype`
-using the generated `_mtoolsrc`.
+The script fetches a boot floppy and the package installer if needed.
+It creates a 32 MB FAT16 disk and supplies its own `HELLO.PY`. It
+checks the files, launcher and package registration on the disk with
+mtools. It checks for `FDINST-RIG: 42 micropython` in the serial log.
+The success message is `FDINST-RIG: PASS`.
+
+Look in `rigs/fdpkg-rig/` for `qemu-fdinst.log`, `fdinst-hdd.img` and
+`_mtoolsrc` after the run.
 
 ## Things this rig found
 

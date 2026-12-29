@@ -1,53 +1,65 @@
 # Building and testing the port
 
-Developer notes: install the build tooling, build `micropython.bin`, run the tests, and find your way around the source tree. The [README](../README.md) has the short version.
+The [README](../README.md) covers installation on FreeDOS.
+The following commands build the current source on a host with
+Python 3.11 or later, a Unix shell, curl, tar, awk, sed, Perl and NASM.
+Use a file system that supports symbolic links.
 
-## Install the build tooling
+## Build the port
 
-```
-pip install freedos_micro_python
-```
+Start in the freedos_micro_python checkout with sibling uc386 and
+upeep386 checkouts. The local installs select the compiler and
+optimizer in those directories.
 
-This pulls in `uc386` (the compiler) automatically. You also need:
-
-- a Unix-y shell to drive the `build_port.sh` script (macOS / Linux)
-- `git` (for fetching the upstream MicroPython sources)
-- `make` is **not** required
-
-## Quick start
-
-```bash
-mkdir mp-build && cd mp-build
-freedos-micropython fetch        # clones upstream MicroPython into ./upstream
-freedos-micropython build        # per-TU triage build (generates qstrdefs)
-freedos-micropython port         # multi-TU build → ./build/micropython.bin
+```sh
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install pytest unicorn upyle -e ../upeep386 -e ../uc386 -e .
+MP_WORK="$PWD/build/mp-work"
+freedos-micropython --workdir "$MP_WORK" fetch
+freedos-micropython --workdir "$MP_WORK" build
+NASMENV="-O1 -Werror=number-overflow" freedos-micropython --workdir "$MP_WORK" port
 ```
 
-Wall-clock for the `port` step is ~14 minutes on a recent Mac. The
-output is `./build/micropython.bin`, a flat i386 DOS binary runnable
-under uc386's emulator:
+`fetch` downloads source archives and support files. `build` generates
+headers and checks individual files. `port` compiles the selected files
+together. NASM `-O1` limits optimization passes on the large assembly file.
+
+## Bind the DOS executable
+
+Run the harness from the uc386 checkout. It uses NASM and `upyle` to
+bind DOS/32A. Give it the assembly file.
+
+```sh
+(cd ../uc386 && python -m addons.harness.exe "$MP_WORK/build/micropython.asm" -o "$MP_WORK/build/MP.EXE")
+```
+
+Copy `MP.EXE` to DOS or [build a FreeDOS package](../release/README.md).
+The [combined media build](https://github.com/avwohl/uc386/blob/main/docs/freedos.md)
+also produces an FDIMPLES CD and a host kit.
+
+## Test the flat image
+
+Keep the same shell and run these commands in freedos_micro_python.
+
+```sh
+export FREEDOS_MP_BIN="$MP_WORK/build/micropython.bin"
+export FREEDOS_MP_UPSTREAM="$MP_WORK/upstream"
+python -m pytest tests/ -rs
+(cd ../uc386 && python -m pytest tests/test_micropython_integration.py -rs)
+```
+
+For a direct emulator check, use the same environment.
 
 ```python
+import os
+from pathlib import Path
 from uc386.dos_emu import run
-res = run("build/micropython.bin", timeout_seconds=10.0,
-          instruction_limit=2_000_000_000)
-print(res.stdout)   # → "MicroPython uc386-triage on ...\n..."
+
+result = run(Path(os.environ["FREEDOS_MP_BIN"]), stdin_bytes=b"print(6*7)\r\n\x04",
+             timeout_seconds=10, instruction_limit=2_000_000_000)
+print(result.stdout)
 ```
-
-To produce a real DOS `.exe` (PMODE/W bound, ~12 KB stub overhead):
-use uc386's `addons/harness/exe.py`.
-
-## Testing
-
-After a successful `port` build:
-
-```bash
-pytest --pyargs freedos_micro_python    # parametric: tests live in tests/
-# or, against a checkout:
-pytest tests/
-```
-
-The smoke tests skip cleanly if `build/micropython.bin` doesn't exist.
 
 ## Layout
 

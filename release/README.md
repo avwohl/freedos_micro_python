@@ -1,100 +1,54 @@
-# Release area
+# FreeDOS packaging
 
-This directory is where build artifacts and source archives intended
-for distribution alongside a release live. The committed contents
-are:
+## Standalone MicroPython package
 
-  - `README.md` — this file.
-  - `fetch-freedos.sh` — reproducible fetch script that pulls the
-    FreeDOS components we reference and bundles them into
-    `release/freedos-sources-<date>.tar.gz`.
-  - `mkfdpkg.py` — builds the FreeDOS package (`mpython.zip`) and a
-    drop-in FDNPKG repository from a built `MP.EXE`. See
-    [`docs/FREEDOS_PACKAGING.md`](../docs/FREEDOS_PACKAGING.md) for
-    the format details and the path into the official repository.
-
-The actual tarballs are **not** checked into git (gitignored via
-`release/.gitignore`). Cut a release by running the fetch script;
-the resulting tarballs go alongside `MP.EXE` and the bound source
-release artifacts.
-
-## Why ship FreeDOS sources
-
-This project targets FreeDOS but does not modify it. Strictly
-speaking, MIT-licensed glue calling into FreeDOS at the system-call
-boundary does not trigger any source-redistribution obligation.
-
-However, FreeDOS is the operating system that makes any of this
-useful, and we leaned heavily on the FreeDOS source tree while
-debugging PMODE/W's INT 21h reflection, the DOS packet-driver
-interface, the FAT write path, and a handful of NLS / RTC quirks.
-
-In a past project (a DOS emulator), the FreeDOS community asked
-that distributors of anything that *uses* anything FreeDOS pass the
-sources along, regardless of the strict letter of the license. That
-seems like good practice. We do it here without regard to whether
-our limited use requires it.
-
-## What `fetch-freedos.sh` pulls
-
-  - **FreeDOS kernel** — github.com/FDOS/kernel, the most recent
-    tagged release at run-time.
-  - **FreeCOM** (`COMMAND.COM`) — github.com/FDOS/freecom,
-    most recent tag.
-  - **PMODE/W** — Tran's DOS extender; pinned to the
-    1.33 release. The source is part of the PMODE/W zip.
-  - **The 1.4 MB boot disk image we test against** —
-    `codercowboy/freedosbootdisks/freedos.boot.disk.1.4MB.img`,
-    which is the same artifact the rigs download at run time.
-
-The script verifies SHA-256 sums against pinned values in the
-script body. Bumping a pin is a one-line edit + a re-run.
-
-## Tarball layout
-
-After `./fetch-freedos.sh`, you get
-`release/freedos-sources-YYYY-MM-DD.tar.gz` with this layout:
-
-```
-freedos-sources/
-  README.md            — explains what's inside and why
-  LICENSE-summary.md   — per-component license summary
-  kernel/              — FDOS kernel source tree
-  freecom/             — FreeCOM source tree
-  pmodew/              — PMODE/W zip (extract to inspect)
-  bootdisk/            — the 1.4 MB image we boot under qemu
-```
-
-Each component's own LICENSE / COPYING file ships unmodified in
-its subdirectory.
-
-## Running
-
-```sh
-cd release/
-./fetch-freedos.sh
-# produces release/freedos-sources-YYYY-MM-DD.tar.gz
-```
-
-Wall-clock: a couple of minutes plus download time. Total size
-is roughly 15–25 MB depending on which kernel/freecom tags are
-current.
-
-## Building the FreeDOS package
-
-After a `port` build and an `exe.py` bind (see
-[`docs/WIP.md`](../docs/WIP.md)):
+Build a DOS/32A `MP.EXE` with the [build guide](../docs/BUILDING.md).
+Use Python 3.11 or later and Git. From the freedos_micro_python
+checkout, run
 
 ```sh
 python3 release/mkfdpkg.py --exe /path/to/MP.EXE
 ```
 
-That writes `release/fdpkg/mpython.zip` — the installable FreeDOS
-package — plus `release/fdpkg/repo/`, a directory you can serve over
-plain HTTP and point FDNPKG at with a single `REPO` line. Both are
-gitignored; regenerate them at release time.
+This creates two outputs under `release/fdpkg/`.
 
-The script validates the things the repository actually enforces:
-every path fits 8.3, nothing sits at the zip root, and the archive is
-Deflate-compressed (not LZMA, which needs more memory to unpack than
-most DOS machines have).
+- `mpython.zip` is the installable FreeDOS package. Put it on the DOS
+  machine and run `FDINST INSTALL MPYTHON.ZIP` in that directory.
+- `repo/devel/` contains the package and the `index.lst` and `index.gz`
+  files for an FDNPKG repository.
+
+By default, the interpreter and bundled scripts go in
+`C:\DEVEL\MPYTHON`. The package includes a source archive at
+`SOURCE\MPYTHON\SOURCES.ZIP`. Installers can skip source extraction.
+See the [package format](../docs/FREEDOS_PACKAGING.md) and
+[FDINST test](../rigs/fdpkg-rig/README.md).
+
+## Combined FDIMPLES media
+
+The [uc386 media builder](https://github.com/avwohl/uc386/blob/main/docs/freedos.md)
+uses the package code here. Run it from the sibling uc386 checkout.
+It creates `dist/freedos/UC386MP.ISO` and `dist/freedos/U386REPO.ZIP`.
+These include the MPYTHON and UC386 packages under `PACKAGES/DEVEL/`,
+FDIMPLES metadata, `INSTALL.BAT` and the offline `HOST.ZIP`.
+This version of MPYTHON also includes `HELLO.PY`.
+
+## Optional FreeDOS reference sources
+
+We used FreeDOS sources to investigate DOS system calls, disk access,
+networking and historical PMODE/W issues. To prepare a separate
+reference archive, run the following from this checkout.
+
+```sh
+bash release/fetch-freedos.sh
+```
+
+The script writes `release/freedos-sources-YYYY-MM-DD.tar.gz`.
+It pins the kernel tag and FreeCOM commit in the script and downloads
+a boot floppy image. It also tries historical mirrors for PMODE/W
+and can include a local stub via `UC386_PMW_STUB`. See
+[fetch-freedos.sh](fetch-freedos.sh) for the exact inputs and fallback
+behavior. The script checks the PMODE/W ZIP signature. It has no
+pinned checksum list.
+
+These generated files are ignored by Git. The interpreter and media
+builds do not require the reference archive.

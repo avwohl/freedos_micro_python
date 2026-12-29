@@ -15,7 +15,7 @@ Package layout produced:
     DEVEL/MPYTHON/README.TXT    DOS-side quick start
     DEVEL/MPYTHON/LICENSE.TXT   MIT + third-party notices
     DEVEL/MPYTHON/*.PY          bundled example programs
-    LINKS/MP.BAT                puts MP on the %PATH%
+    LINKS/MP.BAT                marker for the FreeDOS MP launcher
     LINKS/MPYTHON.BAT           alias for discoverability
     SOURCE/MPYTHON/SOURCES.ZIP  port sources + reproduce instructions
 
@@ -191,28 +191,27 @@ README_TXT = """\
 MicroPython for FreeDOS
 =======================
 
-MicroPython is a lean, complete implementation of Python 3 that runs
-in a fraction of the memory CPython needs. This package is a native
-FreeDOS / i386 build: a single MP.EXE with no runtime dependencies
-beyond DOS itself.
+This port runs on FreeDOS on a 386 or later processor.
+The interpreter and DOS/32A extender are in MP.EXE.
 
-  MicroPython {version}
-  Built with the uc386 C23 compiler; bound with the DOS/32A extender.
+  MicroPython port {version}
+  Built with the uc386 C23 compiler.
 
 
 Quick start
 -----------
 
-Start the interactive REPL:
+With the default installation paths, start the interpreter with
 
+    C:
+    CD \\{catdir}\\{pkgu}
     MP
 
-Run a script and exit (extra words land in sys.argv):
+Press Ctrl-D to leave the interpreter. To run a script, use
 
     MP SCRIPT.PY [args ...]
 
-Exit status is 0, or 1 on an uncaught exception. Press Ctrl-D (or call
-sys.exit()) to leave the REPL.
+The extra arguments appear in sys.argv.
 
 You can also paste a whole program into the REPL: press Ctrl-E, paste
 the text, then press Ctrl-D to run it. That needs no file at all.
@@ -224,7 +223,7 @@ What works
 Arithmetic (including arbitrary-precision integers and floats), control
 flow, functions, closures, classes and inheritance, list/dict/set
 comprehensions, generators, exception handling with tracebacks, string
-formatting including f-strings, and roughly 25 builtins.
+formatting including f-strings, and built-in functions.
 
 Modules: sys, os, os.path, time, math, re, json, random, struct,
 binascii, hashlib, heapq, collections, io, errno, shutil, socket,
@@ -259,8 +258,9 @@ Where things are
     {catdir}\\{pkgu}\\LICENSE.TXT  license and attribution
     SOURCE\\{pkgu}\\SOURCES.ZIP    complete port sources
 
-Installing the package also puts MP on your %PATH% via a link in the
-FreeDOS links directory, so MP works from any directory.
+The MP launcher works from other directories if %DOSDIR%\\LINKS is
+on your PATH. The package contains SOURCES.ZIP. The installer can
+skip source extraction.
 
 
 Documentation and source
@@ -321,7 +321,7 @@ Pinned upstreams
 
 {pins}
 
-The fetch script applies its patches to these trees; read
+The fetch script applies its patches to these trees. Read
 src/freedos_micro_python/scripts/fetch.sh to see exactly what changes
 and why.
 
@@ -337,33 +337,31 @@ This build used uc386 {uc386_version}.
 Build
 -----
 
-On a Unix-y host (macOS or Linux) with Python 3.10+:
+Use Python 3.11 or later, a Unix shell, curl, tar, awk, sed, Perl
+and NASM. Start in the unpacked port source directory in a virtual
+environment. Use a sibling uc386 checkout for the DOS linker harness.
 
-    pip install uc386 freedos_micro_python
+    python -m pip install upyle -e ../uc386 -e .
+    MP_WORK="$PWD/build/mp-work"
+    freedos-micropython --workdir "$MP_WORK" fetch
+    freedos-micropython --workdir "$MP_WORK" build
+    NASMENV="-O1 -Werror=number-overflow" freedos-micropython --workdir "$MP_WORK" port
 
-    mkdir mp-build && cd mp-build
-    freedos-micropython fetch     # pulls the pinned upstreams above
-    freedos-micropython build     # triage pass; generates qstrdefs
-    freedos-micropython port      # multi-TU build -> build/micropython.bin
+Use build/micropython.bin with the uc386 emulator. To bind DOS/32A,
+run the following in the same shell.
 
-That takes roughly 25-30 minutes and produces build/micropython.bin
-plus build/micropython.asm.
+    (cd ../uc386 && python -m addons.harness.exe "$MP_WORK/build/micropython.asm" -o "$MP_WORK/build/MP.EXE")
 
-Turn the assembly into the DOS executable shipped in this package:
-
-    python -m addons.harness.exe build/micropython.asm -o MP.EXE
-
-The harness defaults to the DOS/32A extender, which is what this
-package ships. PMODE/W remains selectable with --extender=pmodew, but
-note that PMODE/W's real-mode call path wedges disk I/O under QEMU +
-FreeDOS -- see docs/WIP.md for the full diagnosis.
+The combined FreeDOS media include HOST.ZIP. See BUILD.TXT in that
+archive for the local compiler wheels and prepared sources.
 
 Package
 -------
 
-Rebuild this FreeDOS package with:
+To make a standalone FreeDOS package, run the following from the
+freedos_micro_python Git checkout with MP_WORK set as above.
 
-    python3 release/mkfdpkg.py --exe MP.EXE
+    python3 release/mkfdpkg.py --exe "$MP_WORK/build/MP.EXE"
 """
 
 

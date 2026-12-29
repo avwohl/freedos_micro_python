@@ -1,16 +1,9 @@
 # DOSBox-X test rig for the MicroPython binary
 
-Boots DOSBox-X with NE2000 + SLIRP networking and runs the
-`MP.EXE`-bound MicroPython under it. Validates the binary's full
-real-DOS path:
-
-- IVT scan via DPMI INT 31h fn 0x0200 finds the Crynwr driver
-- `pktdrv_init` allocates a real-mode callback via DPMI fn 0x0303
-- AH=02 access_type registers the trampoline
-- AH=06 fetches the NIC's MAC
-- DHCP from SLIRP gives `10.0.2.15` (same network layout the
-  dos_emu sim defaults to, so `eth_status()` should be identical
-  in both environments)
+Use this optional test to check the Crynwr packet driver under
+DOSBox-X with NE2000 and SLIRP. The driver banner confirms that
+the driver loaded. To check DHCP, supply a script that requests
+a lease and prints the result. Inspect `RIG.LOG` for that result.
 
 ## What the rig contains
 
@@ -28,75 +21,45 @@ real-DOS path:
 ## Quick check (no MP.EXE needed)
 
 ```sh
-brew install dosbox-x          # macOS
-./fetch.sh                     # downloads NE2000.COM
-./run.sh                       # boots DOSBox-X, autoexec runs
-
-cat RIG.LOG
-# Expected:
-#   --- DOSBox-X test rig ---
-#   Packet driver for NE2000, version 11.4.3
-#   Packet driver software interrupt is 0x60 (96)
-#   Interrupt number 0x9 (9)
-#   I/O port 0x300 (768)
-#   My Ethernet address is XX:XX:XX:XX:XX:XX
-#   MP.EXE not found in C:
-#   --- Test rig finished ---
+# From the freedos_micro_python checkout, with DOSBox-X, curl and unzip
+cd rigs/dosbox-x-rig
+./fetch.sh
+./run.sh
 ```
 
-That confirms DOSBox-X starts cleanly, NE2000.COM loads, and the
-packet driver is installed at INT 0x60 — exactly where
-`pktdrv_uc386dos.c::pktdrv_detect()` scans for the "PKT DRVR"
-signature.
+Look for the packet driver at INT 0x60, IRQ 9, port 0x300 and its
+Ethernet address in `RIG.LOG`. The `MP.EXE not found` message is
+expected when only the driver is under test.
 
-## Full run (with MP.EXE)
+## Run with MicroPython
 
-`MP.EXE` is the MicroPython binary produced by `addons/harness/exe.py`.
-The harness uses Open Watcom's `wlink` when available, and falls back
-to the bundled pure-Python `pyle` linker when it isn't (so the build
-works on macOS too):
+Use the [build guide](../../docs/BUILDING.md) to make a DOS/32A
+`MP.EXE`. Keep `MP_WORK` set to the absolute work directory. Start
+in the freedos_micro_python checkout.
 
 ```sh
-cd /path/to/uc386
-python -m addons.harness.exe \
-    addons/gnu/micropython/build/micropython.asm \
-    -o addons/gnu/micropython/dosbox-x-rig/MP.EXE
+cp "$MP_WORK/build/MP.EXE" rigs/dosbox-x-rig/MP.EXE
+cd rigs/dosbox-x-rig
+./fetch.sh
+[ -e SCRIPT.PY ] || printf 'print(6*7)\r\n\004' > SCRIPT.PY
+./run.sh
 ```
 
-Re-run `./run.sh` and the log will continue past the "MP.EXE not
-found" branch into the MicroPython REPL banner + DHCP exchange.
+The example creates a test input file if none exists.
+With `SCRIPT.PY` present, `autoexec.bat` feeds
+it to the interpreter through standard input. The last byte is Ctrl-D.
+Check for `42` between the before-mp and after-mp markers. Without
+`SCRIPT.PY` the interpreter can wait for interactive input.
 
-## How DOSBox-X's SLIRP matches dos_emu_netsim
+The SLIRP network and the simulator use 10.0.2.0/24, gateway 10.0.2.2,
+DNS 10.0.2.3 and guest address 10.0.2.15 for the DHCP probe.
 
-Both pin the same network layout (it's the QEMU/SLIRP convention):
+## Historical PMODE/W investigation
 
-| Field         | Address          |
-|---------------|------------------|
-| Network       | 10.0.2.0/24      |
-| Host gateway  | 10.0.2.2         |
-| DNS server    | 10.0.2.3         |
-| Guest (DHCP)  | 10.0.2.15        |
-
-So a binary that DHCPs to 10.0.2.15 against the dos_emu sim should
-DHCP to the same address against DOSBox-X — useful for "same code,
-two environments" sanity.
-
-## Known limitation: MP.EXE runtime under PMODE/W
-
-The `.github/workflows/mp-rig.yml` CI run currently gates on:
-
-- `build_port.sh` produces `micropython.bin`
-- `addons/harness/exe.py` binds `MP.EXE` cleanly
-- DOSBox-X boots the rig and `NE2000.COM` reports its install
-  banner with INT 0x60
-
-What's *not* yet validated end-to-end: MP.EXE's actual runtime
-output. With cycles=max + 180s timeout under DOSBox-X 2024.03,
-MP.EXE produces no observable bytes on stdout — neither the REPL
-banner nor any post-`eth_init` print. The autoexec markers
-(`before-mp`, `after-mp`) confirm execution stops between them,
-but whether MP.EXE crashes silently in startup or hangs on stdin
-parsing isn't pinned down yet.
+The notes below record the May 2026 tests with PMODE/W, debug markers
+and an earlier CI workflow. The current [installer tests](https://github.com/avwohl/uc386/blob/main/docs/freedos.md#test)
+use DOS/32A, DOSBox Staging and FreeDOS under QEMU. See the
+[PMODE/W reproducer notes](pmwbug/README.md) for the old setup.
 
 ### Bisect — what we know (as of 2026-05-07)
 
@@ -217,7 +180,7 @@ QEMU+FreeDOS is the next step closer to real hardware: full PC
 emulation booting an actual FreeDOS kernel, with PMODE/W and
 INT 21h going through the same code path the production VM uses.
 
-The CI workflow includes a "Run MP.EXE under QEMU+FreeDOS" step
+The earlier CI workflow included a "Run MP.EXE under QEMU+FreeDOS" step
 that:
 
 1. Boots `qemu-system-i386` headless (`-display none -serial stdio`)
@@ -280,11 +243,6 @@ that minimal repro.
 3. ~~Some libc symbol the multi-TU MicroPython build references
    isn't provided by exe.py's bridge.~~ Rejected: linker would
    have erred on an unresolved external; the link is clean.
-
-Until that's diagnosed, dos_emu's emulator (the existing
-`test_micropython_smoke.py` suite — 94/94 passing) remains the
-authoritative validation that the binary works. The DOSBox-X
-rig is shipped as the on-ramp to real-hardware testing.
 
 ## Source attribution
 

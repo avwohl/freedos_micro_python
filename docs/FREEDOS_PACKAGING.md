@@ -1,25 +1,26 @@
 # Shipping MicroPython as a FreeDOS package
 
-This is the working note for getting `MP.EXE` into FreeDOS the way
-FreeDOS users expect to get software: as a package their package
-manager installs, not a zip they unpack by hand.
+Use the [standalone package builder](../release/README.md) for
+`mpython.zip` and the FDNPKG repository. The
+[uc386 media builder](https://github.com/avwohl/uc386/blob/main/docs/freedos.md)
+adds FDIMPLES metadata, the UC386 package and a host kit.
 
-Everything below was verified against the live repository in August
-2026 by dissecting real packages (`bwbasic.zip`, `upx.zip`,
-`fdnpkg.zip`) rather than by reading documentation alone, because
-several details in the published spec differ from what the repository
-actually ships.
+Mount `UC386MP.ISO` under FreeDOS or extract `U386REPO.ZIP`.
+Change to the CD or extracted directory and run `INSTALL.BAT`.
+For a CD on drive D, `FDIMPLES D:\PACKAGES` opens the same menu.
+Select MPYTHON under Development with Space, then Tab to OK and
+press Enter. The combined media also supply `HELLO.PY` for testing.
 
-## The pieces, and what they are called
+## Package tools
 
-The user asked about "impulse". The tool is **FDIMPLES** — *FreeDOS
-Installer - My Package List Editor Software*. It is worth being
-precise about the four names, because they are different programs:
+The package format notes below are based on the August 2026
+inspection of `bwbasic.zip`, `upx.zip` and `fdnpkg.zip`.
 
 | Name | What it is |
 | --- | --- |
 | **FDI** | The FreeDOS installer that runs off the install media |
 | **FDIMPLES** | Package selector add-on to FDI. Installs/removes packages from **local media** (CD, USB, a directory) |
+| **FDINST** | Offline installer for local package ZIPs |
 | **FDNPKG** | Standalone **network** package manager. Installs from HTTP/gopher repositories, or from a local `.zip` |
 | **FDRepo** | Jerome Shidel's **server-side** software that builds the official repository — generates the indexes, web pages and RSS feeds |
 
@@ -54,7 +55,7 @@ DEVEL/MPYTHON/LICENSE.TXT   license + attribution summary
 DEVEL/MPYTHON/WGET.PY       bundled programs, which double as
 DEVEL/MPYTHON/SCP.PY        the project's networking regression
 DEVEL/MPYTHON/SFTP.PY       tests
-LINKS/MP.BAT                puts MP on the %PATH%
+LINKS/MP.BAT                launcher marker for the FreeDOS links directory
 LINKS/MPYTHON.BAT           alias, same target
 SOURCE/MPYTHON/SOURCES.ZIP  complete port source + BUILD.txt
 ```
@@ -176,9 +177,10 @@ machine and:
 FDNPKG install MPYTHON.ZIP
 ```
 
-FDNPKG installs local zip files directly. `FDINST.EXE`, the small
-non-network installer that ships alongside it, does the same on pre-386
-machines.
+For an offline install, run `FDINST INSTALL MPYTHON.ZIP`.
+The interpreter requires a 386 or later processor. Start it from
+`C:\DEVEL\MPYTHON` with the default paths. The launcher works from
+elsewhere if `%DOSDIR%\LINKS` is on `PATH`.
 
 **2. Our own network repository.** `release/mkfdpkg.py` emits a
 ready-to-serve `repo/` tree. Publish it at any HTTP URL and users add
@@ -193,8 +195,8 @@ then `FDNPKG install mpython`. This also gets them updates via
 the same setup MP.EXE's own networking needs, so our audience already
 has it.
 
-**3. Unzip by hand.** The layout is designed so that extracting the zip
-over `C:\` puts everything in the right place.
+**3. FDIMPLES.** Use the combined media described above. The installer
+registers the package and converts the link markers to launchers.
 
 ## Getting into the official stream
 
@@ -219,7 +221,7 @@ The route is:
    is assembled.
 
 So the answer to "can users install it before the next release" is yes,
-twice over: immediately via route 1 or 2 above, and — once accepted
+twice over: immediately via the local media or a configured repository, and — once accepted
 into Latest/Unstable — via plain `FDNPKG install mpython` with no
 special configuration.
 
@@ -271,6 +273,7 @@ overclaims.
 - [x] Test-installed under QEMU + FreeDOS with the real FreeDOS
       installer — `rigs/fdpkg-rig/`, 6/6 checks including running the
       installed `MP.EXE`
+- [x] Build local FDIMPLES media and test the ISO and repository ZIP with uc386
 - [ ] Host the repo at a stable URL
 - [ ] Post to `freedos-devel` (draft in `release/freedos-devel-draft.md`
       — needs its provenance paragraph written before it goes out)
